@@ -89,7 +89,7 @@
                     @endphp
                     <div>
                         <div class="flex justify-between text-sm mb-1">
-                            <span class="font-semibold text-gray-700">{{ $cs['name'] }} <span class="text-gray-400 font-normal">(Bobot: {{ number_format($cs['weight'], 1) }}%)</span></span>
+                            <span class="font-semibold text-gray-700">{{ $cs['name'] }}</span>
                             <span class="font-bold text-[#1e3a5f]">{{ number_format($cs['score'], 2) }} / {{ number_format($cs['max_score'], 2) }}</span>
                         </div>
                         <div class="w-full bg-gray-200 rounded-full h-3">
@@ -115,15 +115,14 @@
                     <tr>
                         <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/3">Kriteria & Sub-kriteria</th>
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Nilai Input (1-5)</th>
-                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Bobot Kriteria</th>
-                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Bobot Sub</th>
+                        <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Bobot</th>
                         <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider bg-blue-50 text-[#1e3a5f] font-bold">Nilai Tertimbang</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                     @foreach($assessment->kpiTemplate->kpiCriteria as $crit)
                         <tr class="bg-gray-50 border-t-2 border-gray-200">
-                            <td colspan="5" class="px-6 py-2 font-bold text-gray-800 text-sm">
+                            <td colspan="4" class="px-6 py-2 font-bold text-gray-800 text-sm">
                                 {{ $crit->name }}
                             </td>
                         </tr>
@@ -143,9 +142,6 @@
                                     </span>
                                 </td>
                                 <td class="px-6 py-3 text-center text-sm text-gray-500">
-                                    {{ number_format($crit->ahp_weight * 100, 1) }}%
-                                </td>
-                                <td class="px-6 py-3 text-center text-sm text-gray-500">
                                     {{ number_format($sub->ahp_weight * 100, 1) }}%
                                 </td>
                                 <td class="px-6 py-3 text-center text-sm font-black text-blue-700 bg-blue-50/30">
@@ -155,7 +151,7 @@
                         @endforeach
                     @endforeach
                     <tr class="bg-gray-800 text-white border-t-4 border-[#1e3a5f]">
-                        <td colspan="4" class="px-6 py-4 text-right font-bold uppercase tracking-wider">
+                        <td colspan="3" class="px-6 py-4 text-right font-bold uppercase tracking-wider">
                             Total Skor Akhir
                         </td>
                         <td class="px-6 py-4 text-center text-lg font-black text-yellow-300">

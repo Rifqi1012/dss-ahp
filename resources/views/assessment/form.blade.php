@@ -49,9 +49,7 @@
                             <span class="bg-[#1e3a5f] text-white rounded-full w-8 h-8 flex items-center justify-center mr-3 text-sm">{{ chr(65 + $index) }}</span>
                             {{ $criteria->name }}
                         </h3>
-                        <span class="text-xs font-bold text-gray-500 bg-gray-200 px-2 py-1 rounded-full">
-                            Bobot: {{ number_format($criteria->ahp_weight * 100, 1) }}%
-                        </span>
+
                     </div>
                     
                     <div class="divide-y divide-gray-100">

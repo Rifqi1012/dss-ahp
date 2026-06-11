@@ -233,20 +233,29 @@ class AssessmentController extends Controller
         // Group details for view
         $detailsDict = $assessment->details->keyBy('kpi_subcriteria_id');
 
+        $totalBobot = 0.0;
+        foreach ($assessment->kpiTemplate->kpiCriteria as $c) {
+            foreach ($c->kpiSubcriteria as $s) {
+                $totalBobot += $s->ahp_weight;
+            }
+        }
+        if ($totalBobot == 0) $totalBobot = 1;
+
         // Calculate scores per criteria for chart
         $criteriaScores = [];
         foreach ($assessment->kpiTemplate->kpiCriteria as $crit) {
             $critScore = 0;
+            $critMaxWeight = 0;
             foreach ($crit->kpiSubcriteria as $sub) {
                 if (isset($detailsDict[$sub->id])) {
                     $critScore += $detailsDict[$sub->id]->weighted_score;
                 }
+                $critMaxWeight += ($sub->ahp_weight / $totalBobot);
             }
             $criteriaScores[] = [
                 'name' => $crit->name,
-                'weight' => $crit->ahp_weight * 100, // percentage
                 'score' => $critScore,
-                'max_score' => $crit->ahp_weight * 5, // max possible score for this criteria
+                'max_score' => $critMaxWeight * 5, // max possible score for this criteria
             ];
         }
 

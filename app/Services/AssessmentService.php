@@ -65,19 +65,33 @@ class AssessmentService
      */
     public function calculateScore(Assessment $assessment): float
     {
-        $assessment->load(['details.kpiSubcriteria.kpiCriteria']);
+        $assessment->load(['details.kpiSubcriteria.kpiCriteria', 'kpiTemplate.kpiCriteria.kpiSubcriteria']);
         
         $totalScore = 0.0;
 
+        // Hitung total bobot semua subkriteria (global normalization)
+        $totalBobot = 0.0;
+        if ($assessment->kpiTemplate) {
+            foreach ($assessment->kpiTemplate->kpiCriteria as $crit) {
+                foreach ($crit->kpiSubcriteria as $sub) {
+                    $totalBobot += $sub->ahp_weight;
+                }
+            }
+        }
+
+        if ($totalBobot == 0) {
+            $totalBobot = 1; // Mencegah pembagian dengan nol
+        }
+
         foreach ($assessment->details as $detail) {
             $subcriteria = $detail->kpiSubcriteria;
-            $criteria = $subcriteria->kpiCriteria;
-
             $subWeight = $subcriteria->ahp_weight ?? 0;
-            $critWeight = $criteria->ahp_weight ?? 0;
+
+            // Normalisasi bobot terhadap total bobot semua subkriteria
+            $normalizedWeight = $subWeight / $totalBobot;
 
             // Weighted score for this single indicator
-            $weightedScore = $detail->score * $subWeight * $critWeight;
+            $weightedScore = $detail->score * $normalizedWeight;
             
             // Save local weighted score to detail
             $detail->update(['weighted_score' => $weightedScore]);

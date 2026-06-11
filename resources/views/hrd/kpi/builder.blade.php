@@ -80,9 +80,7 @@
                                  class="border rounded-md p-3 cursor-pointer transition-colors flex justify-between items-center group">
                                 <div class="flex-1 pr-2">
                                     <div class="text-sm font-bold text-gray-900" x-text="c.name"></div>
-                                    <div class="text-xs mt-1" :class="parseFloat(c.ahp_weight) > 0 ? 'text-green-600 font-medium' : 'text-gray-400'">
-                                        Bobot: <span x-text="formatWeight(c.ahp_weight)"></span>
-                                    </div>
+
                                     <div class="text-xs text-gray-500 mt-1">
                                         <span x-text="c.kpi_subcriteria ? c.kpi_subcriteria.length : 0"></span> Subkriteria
                                     </div>
@@ -135,7 +133,7 @@
                                     <div class="text-sm font-bold text-gray-900" x-text="sub.name"></div>
                                     <div class="text-xs mt-1 text-gray-600 line-clamp-2" x-text="sub.description || '-'"></div>
                                     <div class="text-xs mt-2" :class="parseFloat(sub.ahp_weight) > 0 ? 'text-green-600 font-medium' : 'text-gray-400'">
-                                        Bobot Lokal: <span x-text="formatWeight(sub.ahp_weight)"></span>
+                                        Bobot: <span x-text="formatWeight(sub.ahp_weight)"></span>
                                     </div>
                                 </div>
                                 <div class="flex flex-col space-y-1 opacity-0 group-hover:opacity-100 transition-opacity" x-show="isDraft">
@@ -171,28 +169,7 @@
             
             <div class="flex-1 overflow-y-auto p-4 flex flex-col">
                 
-                <!-- AHP untuk Kriteria Utama -->
-                <div class="mb-6">
-                    <div class="flex justify-between items-end mb-2 border-b border-blue-800 pb-2">
-                        <h4 class="font-semibold text-blue-200 text-sm">Bobot Kriteria Utama</h4>
-                        <button x-show="criteriaList.length > 1 && isDraft" @click="openMatrixModal('criteria', null)" class="text-xs bg-yellow-500 text-yellow-900 font-bold py-1 px-2 rounded hover:bg-yellow-400">
-                            Input Matriks
-                        </button>
-                    </div>
-                    
-                    <template x-if="criteriaList.length < 2">
-                        <p class="text-xs text-blue-300 italic">Butuh minimal 2 kriteria untuk melakukan perbandingan AHP.</p>
-                    </template>
-                    
-                    <ul class="space-y-1 mt-2">
-                        <template x-for="c in criteriaList" :key="c.id">
-                            <li class="flex justify-between items-center text-sm">
-                                <span class="truncate max-w-[150px]" x-text="c.name"></span>
-                                <span class="font-mono bg-blue-900 px-2 py-0.5 rounded text-xs" :class="parseFloat(c.ahp_weight) > 0 ? 'text-green-300' : 'text-gray-400'" x-text="formatWeight(c.ahp_weight)"></span>
-                            </li>
-                        </template>
-                    </ul>
-                </div>
+
 
                 <!-- AHP untuk Subkriteria Terpilih -->
                 <div x-show="selectedCriteria" class="mt-4">

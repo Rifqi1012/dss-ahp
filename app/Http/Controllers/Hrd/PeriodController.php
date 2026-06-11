@@ -122,9 +122,6 @@ class PeriodController extends Controller
 
         foreach ($kpiTemplates as $template) {
             foreach ($template->kpiCriteria as $crit) {
-                if ($crit->ahp_weight == 0 || is_null($crit->ahp_weight)) {
-                    return redirect()->back()->with('error', "Gagal mengaktifkan periode. Kriteria '{$crit->name}' pada KPI " . ucfirst($template->type) . " belum dihitung bobot AHP-nya (masih 0%). Silakan lengkapi di menu Setup KPI!");
-                }
                 foreach ($crit->kpiSubcriteria as $sub) {
                     if ($sub->ahp_weight == 0 || is_null($sub->ahp_weight)) {
                         return redirect()->back()->with('error', "Gagal mengaktifkan periode. Sub-kriteria di bawah Kriteria '{$crit->name}' pada KPI " . ucfirst($template->type) . " belum dihitung bobot AHP-nya (masih 0%). Silakan lengkapi di menu Setup KPI!");
