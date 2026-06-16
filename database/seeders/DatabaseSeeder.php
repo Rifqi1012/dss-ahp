@@ -75,5 +75,21 @@ class DatabaseSeeder extends Seeder
             'department_id' => 7, // HC & GA Pusat
             'jabatan_id' => 2,
         ]);
+
+        // EVALUATOR WEIGHTS
+        \App\Models\EvaluatorWeight::insert([
+            ['target_role' => 'kepala_cabang', 'evaluator_role' => 'hrd', 'weight' => 100],
+            ['target_role' => 'kepala_divisi_cabang', 'evaluator_role' => 'hrd', 'weight' => 60],
+            ['target_role' => 'kepala_divisi_cabang', 'evaluator_role' => 'kepala_cabang', 'weight' => 40],
+            ['target_role' => 'kepala_divisi_pusat', 'evaluator_role' => 'hrd', 'weight' => 100],
+            ['target_role' => 'karyawan_cabang', 'evaluator_role' => 'kepala_cabang', 'weight' => 60],
+            ['target_role' => 'karyawan_cabang', 'evaluator_role' => 'kepala_divisi', 'weight' => 40],
+            ['target_role' => 'karyawan_pusat', 'evaluator_role' => 'hrd', 'weight' => 60],
+            ['target_role' => 'karyawan_pusat', 'evaluator_role' => 'kepala_divisi', 'weight' => 40],
+        ]);
+
+        $this->call([
+            RolePermissionSeeder::class,
+        ]);
     }
 }

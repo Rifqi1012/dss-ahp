@@ -16,8 +16,8 @@ class HistoryController extends Controller
         $role = $request->query('role');
         $search = $request->query('search');
 
-        $query = Assessment::with(['assessee.branch', 'assessor', 'period'])
-            ->where('status', 'submitted');
+        $query = \App\Models\FinalAssessment::with(['assessee.branch', 'period'])
+            ->where('status', 'completed');
 
         if ($periodId) {
             $query->where('period_id', $periodId);

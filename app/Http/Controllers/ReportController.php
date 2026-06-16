@@ -16,14 +16,14 @@ class ReportController extends Controller
         $reportData = [];
         
         foreach ($periods as $period) {
-            $assessments = Assessment::where('period_id', $period->id)->where('status', 'submitted');
+            $assessments = \App\Models\FinalAssessment::where('period_id', $period->id)->where('status', 'completed');
             $totalAssessed = $assessments->count();
-            $avgScore = $totalAssessed > 0 ? $assessments->avg('total_score') : 0;
+            $avgScoreRaw = $totalAssessed > 0 ? $assessments->avg('final_score') : 0;
             
             $reportData[] = [
                 'period' => $period,
                 'total_assessed' => $totalAssessed,
-                'avg_score' => $avgScore
+                'avg_score' => ($avgScoreRaw / 5) * 100
             ];
         }
 
@@ -32,8 +32,8 @@ class ReportController extends Controller
 
     public function show(Period $period)
     {
-        $assessments = Assessment::where('period_id', $period->id)
-            ->where('status', 'submitted')
+        $assessments = \App\Models\FinalAssessment::where('period_id', $period->id)
+            ->where('status', 'completed')
             ->with(['assessee.branch', 'assessee.department'])
             ->get();
 
@@ -64,17 +64,18 @@ class ReportController extends Controller
             $totalKepalaDivisi += $kd->count();
             $totalKaryawan += $kr->count();
 
+            $branchAvgRaw = $branchAssessments->count() > 0 ? $branchAssessments->avg('final_score') : 0;
             $reportByBranch[$branch->id] = [
                 'branch' => $branch,
                 'kepala_cabang' => $kc,
                 'kepala_divisi' => $kd,
                 'karyawan' => $kr,
-                'average' => $branchAssessments->count() > 0 ? $branchAssessments->avg('total_score') : 0
+                'average' => ($branchAvgRaw / 5) * 100
             ];
             
             // Calculate distribution
             foreach ($branchAssessments as $ass) {
-                $score = $ass->total_score;
+                $score = $ass->final_score;
                 if ($score >= 4.5) $distribution['Sangat Baik']++;
                 elseif ($score >= 3.5) $distribution['Baik']++;
                 elseif ($score >= 2.5) $distribution['Cukup']++;

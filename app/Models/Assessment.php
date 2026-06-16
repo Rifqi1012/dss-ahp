@@ -15,7 +15,9 @@ class Assessment extends Model
         'period_id',
         'assessor_id',
         'assessee_id',
+        'branch_id',
         'kpi_template_id',
+        'assessment_role',
         'total_score',
         'status',
         'submitted_at',
@@ -52,5 +54,10 @@ class Assessment extends Model
     public function details(): HasMany
     {
         return $this->hasMany(AssessmentDetail::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 }

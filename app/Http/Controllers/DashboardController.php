@@ -11,16 +11,18 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        if ($user->role === 'direktur') {
+        if ($user->hasRole('admin') || in_array($user->role, ['super_admin', 'admin'])) {
+            return redirect()->route('admin.dashboard');
+        } elseif ($user->hasRole('direktur') || $user->role === 'direktur') {
             return redirect('/direktur/dashboard');
-        } elseif ($user->role === 'hrd') {
+        } elseif ($user->hasRole('hrd') || $user->role === 'hrd') {
             return redirect('/hrd/dashboard');
-        } elseif ($user->role === 'kepala_cabang') {
+        } elseif ($user->hasRole('kepala_cabang') || $user->role === 'kepala_cabang') {
             return redirect('/kepala-cabang/dashboard');
-        } elseif ($user->role === 'kepala_divisi') {
+        } elseif ($user->hasRole('kepala_divisi') || $user->role === 'kepala_divisi') {
             return redirect('/kepala-divisi/dashboard');
-        } elseif ($user->role === 'karyawan') {
-            return redirect()->route('assessment.my-results');
+        } elseif ($user->hasRole('karyawan') || $user->role === 'karyawan') {
+            return redirect()->route('karyawan.dashboard');
         }
 
         return abort(403, 'Akses tidak sah.');
@@ -62,12 +64,12 @@ class DashboardController extends Controller
             $progress['karyawan']['total'] = \App\Models\User::where('is_active', true)->where('role', 'karyawan')->count();
 
             // Assessed
-            $assessments = \App\Models\Assessment::where('period_id', $activePeriod->id)
-                ->where('status', 'submitted')
+            $finalAssessments = \App\Models\FinalAssessment::where('period_id', $activePeriod->id)
+                ->where('status', 'completed')
                 ->with('assessee.branch')
                 ->get();
 
-            foreach ($assessments as $ass) {
+            foreach ($finalAssessments as $ass) {
                 $role = $ass->assessee->role;
                 $isPusat = $ass->assessee->branch->is_pusat;
                 
@@ -81,16 +83,23 @@ class DashboardController extends Controller
                 }
             }
 
-            // Unassessed Kepala Cabang (for HRD to assess)
-            $assessedKcIds = $assessments->where('assessee.role', 'kepala_cabang')->pluck('assessee_id')->toArray();
-            $unassessedKepalaCabang = \App\Models\User::where('is_active', true)
-                ->where('role', 'kepala_cabang')
-                ->whereNotIn('id', $assessedKcIds)
-                ->with('branch')
-                ->get();
+            // Antrean Penilaian HRD
+            $assessedByHrdIds = \App\Models\Assessment::where('period_id', $activePeriod->id)
+                ->where('assessor_id', $user->id)
+                ->pluck('assessee_id')->toArray();
+                
+            $hrdAssessableUsers = app(\App\Services\AssessmentService::class)->getAssessableUsers($user);
+            $unassessedByHRD = collect();
+            foreach ($hrdAssessableUsers as $u) {
+                if (!in_array($u->id, $assessedByHrdIds)) {
+                    $unassessedByHRD->push($u);
+                }
+            }
         }
+        $periods = \App\Models\Period::orderByDesc('start_date')->get();
+        $branches = \App\Models\Branch::where('is_active', true)->orderBy('name')->get();
 
-        return view('hrd.dashboard', compact('totalEmployees', 'activeBranches', 'activePeriod', 'progress', 'unassessedKepalaCabang'));
+        return view('hrd.dashboard', compact('totalEmployees', 'activeBranches', 'activePeriod', 'progress', 'unassessedByHRD', 'periods', 'branches'));
     }
 
     public function direktur(Request $request)
@@ -106,8 +115,8 @@ class DashboardController extends Controller
         $roleAverages = [];
 
         if ($lastClosedPeriod) {
-            $assessments = \App\Models\Assessment::where('period_id', $lastClosedPeriod->id)
-                ->where('status', 'submitted')
+            $assessments = \App\Models\FinalAssessment::where('period_id', $lastClosedPeriod->id)
+                ->where('status', 'completed')
                 ->with(['assessee.branch', 'assessee.department'])
                 ->get();
 
@@ -115,7 +124,7 @@ class DashboardController extends Controller
             
             foreach ($branches as $branch) {
                 $branchAssessments = $assessments->where('assessee.branch_id', $branch->id);
-                $avg = $branchAssessments->avg('total_score') ?? 0;
+                $avg = $branchAssessments->avg('final_score') ?? 0;
                 $branchAverages[] = [
                     'branch' => $branch,
                     'average' => $avg,
@@ -123,15 +132,17 @@ class DashboardController extends Controller
                 ];
             }
 
-            $topEmployees = $assessments->sortByDesc('total_score')->take(5);
+            $topEmployees = $assessments->sortByDesc('final_score')->take(5);
 
             $roles = ['kepala_cabang', 'kepala_divisi', 'karyawan'];
             foreach ($roles as $r) {
-                $roleAvg = $assessments->where('assessee.role', $r)->avg('total_score') ?? 0;
+                $roleAvg = $assessments->where('assessee.role', $r)->avg('final_score') ?? 0;
                 $roleAverages[$r] = $roleAvg;
             }
         }
+        $periods = \App\Models\Period::orderByDesc('start_date')->get();
+        $branches = \App\Models\Branch::where('is_active', true)->orderBy('name')->get();
 
-        return view('direktur.dashboard', compact('activePeriod', 'lastClosedPeriod', 'branchAverages', 'topEmployees', 'roleAverages'));
+        return view('direktur.dashboard', compact('activePeriod', 'lastClosedPeriod', 'branchAverages', 'topEmployees', 'roleAverages', 'periods', 'branches'));
     }
 }

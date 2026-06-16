@@ -20,5 +20,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Branch::observe(BranchObserver::class);
         \Illuminate\Support\Facades\Gate::policy(\App\Models\Assessment::class, \App\Policies\AssessmentPolicy::class);
+
+        \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
+            return $user->hasRole('admin') ? true : null;
+        });
     }
 }

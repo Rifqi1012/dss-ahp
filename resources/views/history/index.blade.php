@@ -52,11 +52,10 @@
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tgl Submit</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Tgl Finalisasi</th>
                     <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Nama & Jabatan</th>
                     <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Periode</th>
-                    <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Penilai</th>
-                    <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Nilai AHP</th>
+                    <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Nilai Akhir</th>
                     <th class="px-6 py-3 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Kategori</th>
                     <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Aksi</th>
                 </tr>
@@ -65,7 +64,7 @@
                 @forelse($histories as $row)
                     <tr class="hover:bg-gray-50">
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {{ $row->created_at->format('d M Y H:i') }}
+                            {{ $row->updated_at->format('d M Y H:i') }}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="text-sm font-bold text-gray-900">{{ $row->assessee->name }}</div>
@@ -74,15 +73,12 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                             {{ $row->period->name }}
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {{ $row->assessor->name ?? 'Sistem' }}
-                        </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
-                            <span class="text-sm font-black">{{ number_format($row->total_score, 2) }}</span>
+                            <span class="text-sm font-black">{{ number_format(($row->final_score / 5) * 100, 2) }}</span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
                             @php
-                                $cat = \App\Services\AssessmentService::getCategory($row->total_score);
+                                $cat = \App\Services\AssessmentService::getCategory($row->final_score);
                                 $catColor = 'bg-gray-100 text-gray-800';
                                 if ($cat == 'Sangat Baik') $catColor = 'bg-emerald-100 text-emerald-800';
                                 elseif ($cat == 'Baik') $catColor = 'bg-green-100 text-green-800';
@@ -95,12 +91,12 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <a href="{{ route('assessment.result', $row->id) }}" class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-md transition-colors">Lihat Detail</a>
+                            <a href="{{ route('assessment.final_result', $row->id) }}" class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-md transition-colors">Lihat Detail</a>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500">
+                        <td colspan="6" class="px-6 py-10 text-center text-sm text-gray-500">
                             Tidak ada data histori penilaian yang ditemukan dengan kriteria tersebut.
                         </td>
                     </tr>

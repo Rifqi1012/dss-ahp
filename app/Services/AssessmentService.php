@@ -7,6 +7,8 @@ use App\Models\Branch;
 use App\Models\Assessment;
 use App\Models\AssessmentDetail;
 use App\Models\Period;
+use App\Models\FinalAssessment;
+use App\Models\EvaluatorWeight;
 use Illuminate\Database\Eloquent\Collection;
 
 class AssessmentService
@@ -21,16 +23,17 @@ class AssessmentService
 
         switch ($assessor->role) {
             case 'hrd':
-                // HRD in PUSAT assesses:
-                // 1. All 'kepala_cabang' everywhere
-                // 2. All 'kepala_divisi' where branch is pusat
+                // HRD assesses:
+                // 1. All 'kepala_cabang'
+                // 2. All 'kepala_divisi' (both Pusat and Cabang)
+                // 3. All 'karyawan' in Pusat
                 $pusatBranch = Branch::where('is_pusat', true)->first();
                 $pusatId = $pusatBranch ? $pusatBranch->id : null;
-                
+
                 $query->where(function ($q) use ($pusatId) {
-                    $q->where('role', 'kepala_cabang')
+                    $q->whereIn('role', ['kepala_cabang', 'kepala_divisi'])
                       ->orWhere(function ($q2) use ($pusatId) {
-                          $q2->where('role', 'kepala_divisi')
+                          $q2->where('role', 'karyawan')
                              ->where('branch_id', $pusatId);
                       });
                 });
@@ -38,8 +41,9 @@ class AssessmentService
 
             case 'kepala_cabang':
                 // Kepala Cabang assesses:
-                // All 'kepala_divisi' in the same branch
-                $query->where('role', 'kepala_divisi')
+                // 1. All 'kepala_divisi' in the same branch
+                // 2. All 'karyawan' in the same branch
+                $query->whereIn('role', ['kepala_divisi', 'karyawan'])
                       ->where('branch_id', $assessor->branch_id);
                 break;
 
@@ -52,7 +56,7 @@ class AssessmentService
                 break;
 
             default:
-                // Karyawan or Direktur cannot assess anyone (or direktur is just read-only)
+                // Karyawan or Direktur cannot assess anyone
                 return new Collection();
         }
 
@@ -109,6 +113,68 @@ class AssessmentService
         ]);
 
         return $totalScore;
+    }
+
+    /**
+     * Check if all required assessments are submitted and finalize.
+     */
+    public function finalizeIfComplete(Assessment $assessment): void
+    {
+        $assessee = User::with('branch')->find($assessment->assessee_id);
+        $period_id = $assessment->period_id;
+
+        // Determine target_role
+        $targetRole = '';
+        if ($assessee->role === 'kepala_cabang') $targetRole = 'kepala_cabang';
+        elseif ($assessee->role === 'kepala_divisi') {
+            $targetRole = $assessee->branch->is_pusat ? 'kepala_divisi_pusat' : 'kepala_divisi_cabang';
+        } elseif ($assessee->role === 'karyawan') {
+            $targetRole = $assessee->branch->is_pusat ? 'karyawan_pusat' : 'karyawan_cabang';
+        }
+
+        if (!$targetRole) return;
+
+        // Get required weights
+        $weights = EvaluatorWeight::where('target_role', $targetRole)->get();
+
+        // Check if all required roles have submitted their assessments
+        $submittedAssessments = Assessment::where('period_id', $period_id)
+                                          ->where('assessee_id', $assessee->id)
+                                          ->where('status', 'submitted')
+                                          ->get();
+
+        $allSubmitted = true;
+        $scores = [];
+        $finalScore = 0;
+
+        foreach ($weights as $w) {
+            $role = $w->evaluator_role;
+            $submitted = $submittedAssessments->firstWhere('assessment_role', $role);
+            if (!$submitted) {
+                $allSubmitted = false;
+            } else {
+                $scores[$role . '_score'] = $submitted->total_score;
+                $finalScore += $submitted->total_score * ($w->weight / 100);
+            }
+        }
+
+        $finalAss = FinalAssessment::firstOrNew([
+            'period_id' => $period_id,
+            'assessee_id' => $assessee->id,
+        ]);
+        
+        $finalAss->branch_id = $assessee->branch_id;
+        
+        if (isset($scores['hrd_score'])) $finalAss->hrd_score = $scores['hrd_score'];
+        if (isset($scores['kepala_cabang_score'])) $finalAss->kepala_cabang_score = $scores['kepala_cabang_score'];
+        if (isset($scores['kepala_divisi_score'])) $finalAss->kepala_divisi_score = $scores['kepala_divisi_score'];
+
+        if ($allSubmitted && $weights->count() > 0) {
+            $finalAss->final_score = $finalScore;
+            $finalAss->status = 'completed';
+        }
+
+        $finalAss->save();
     }
 
     /**

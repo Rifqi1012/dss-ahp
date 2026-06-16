@@ -162,8 +162,8 @@
                                         @foreach($data['kepala_cabang'] as $ass)
                                         <tr>
                                             <td class="px-4 py-2 text-sm font-medium text-gray-900">{{ $ass->assessee->name }}</td>
-                                            <td class="px-4 py-2 text-center text-sm font-bold text-gray-900">{{ number_format($ass->total_score, 2) }}</td>
-                                            <td class="px-4 py-2 text-center text-xs font-bold">{{ \App\Services\AssessmentService::getCategory($ass->total_score) }}</td>
+                                            <td class="px-4 py-2 text-center text-sm font-bold text-gray-900">{{ number_format(($ass->final_score / 5) * 100, 2) }}</td>
+                                            <td class="px-4 py-2 text-center text-xs font-bold">{{ \App\Services\AssessmentService::getCategory($ass->final_score) }}</td>
                                         </tr>
                                         @endforeach
                                     </tbody>
@@ -189,8 +189,8 @@
                                         <tr>
                                             <td class="px-4 py-2 text-sm font-medium text-gray-900">{{ $ass->assessee->name }}</td>
                                             <td class="px-4 py-2 text-sm text-gray-600">{{ $ass->assessee->department->name ?? '-' }}</td>
-                                            <td class="px-4 py-2 text-center text-sm font-bold text-gray-900">{{ number_format($ass->total_score, 2) }}</td>
-                                            <td class="px-4 py-2 text-center text-xs font-bold">{{ \App\Services\AssessmentService::getCategory($ass->total_score) }}</td>
+                                            <td class="px-4 py-2 text-center text-sm font-bold text-gray-900">{{ number_format(($ass->final_score / 5) * 100, 2) }}</td>
+                                            <td class="px-4 py-2 text-center text-xs font-bold">{{ \App\Services\AssessmentService::getCategory($ass->final_score) }}</td>
                                         </tr>
                                         @endforeach
                                     </tbody>
@@ -216,8 +216,8 @@
                                         <tr>
                                             <td class="px-4 py-2 text-sm font-medium text-gray-900">{{ $ass->assessee->name }}</td>
                                             <td class="px-4 py-2 text-sm text-gray-600">{{ $ass->assessee->department->name ?? '-' }}</td>
-                                            <td class="px-4 py-2 text-center text-sm font-bold text-gray-900">{{ number_format($ass->total_score, 2) }}</td>
-                                            <td class="px-4 py-2 text-center text-xs font-bold">{{ \App\Services\AssessmentService::getCategory($ass->total_score) }}</td>
+                                            <td class="px-4 py-2 text-center text-sm font-bold text-gray-900">{{ number_format(($ass->final_score / 5) * 100, 2) }}</td>
+                                            <td class="px-4 py-2 text-center text-xs font-bold">{{ \App\Services\AssessmentService::getCategory($ass->final_score) }}</td>
                                         </tr>
                                         @endforeach
                                     </tbody>

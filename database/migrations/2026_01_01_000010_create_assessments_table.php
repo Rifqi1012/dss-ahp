@@ -13,7 +13,9 @@ return new class extends Migration
             $table->foreignId('period_id')->constrained('periods')->onDelete('cascade');
             $table->foreignId('assessor_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('assessee_id')->constrained('users')->onDelete('cascade');
+            $table->foreignId('branch_id')->nullable()->constrained('branches')->onDelete('cascade');
             $table->foreignId('kpi_template_id')->constrained('kpi_templates')->onDelete('cascade');
+            $table->enum('assessment_role', ['hrd', 'kepala_cabang', 'kepala_divisi']);
             $table->decimal('total_score', 10, 4)->nullable();
             $table->enum('status', ['draft', 'submitted'])->default('draft');
             $table->timestamp('submitted_at')->nullable();

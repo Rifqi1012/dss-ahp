@@ -36,7 +36,7 @@ class LoginController extends Controller
 
             $user = Auth::user();
 
-            if ($user->role === 'super_admin') {
+            if ($user->role === 'admin') {
                 return redirect()->intended('/super-admin/dashboard');
             } elseif ($user->role === 'direktur') {
                 return redirect()->intended('/direktur/dashboard');

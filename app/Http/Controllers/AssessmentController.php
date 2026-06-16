@@ -188,6 +188,7 @@ class AssessmentController extends Controller
 
         DB::transaction(function () use ($assessment) {
             $this->assessmentService->calculateScore($assessment);
+            $this->assessmentService->finalizeIfComplete($assessment);
         });
 
         return redirect()->route('assessment.index')->with('success', 'Penilaian berhasil difinalisasi.');
@@ -200,18 +201,22 @@ class AssessmentController extends Controller
     {
         $user = $request->user();
         
-        $query = Assessment::with(['period', 'assessor'])->where('assessee_id', $user->id);
+        if (!$user->hasAnyRole(['kepala_cabang', 'kepala_divisi', 'karyawan'])) {
+            abort(403, 'Anda tidak dinilai dalam sistem ini.');
+        }
 
-        // Semua role bisa melihat periode aktif dan closed (asalkan status penilaian sudah submitted)
+        $query = \App\Models\FinalAssessment::with(['period'])->where('assessee_id', $user->id);
+
+        // Semua role bisa melihat periode aktif dan closed (asalkan status penilaian sudah completed)
         $query->whereHas('period', function($q) {
             $q->whereIn('status', ['active', 'closed']);
         });
 
-        $assessments = $query->where('status', 'submitted')
-                             ->orderByDesc('created_at')
-                             ->get();
+        $finalAssessments = $query->where('status', 'completed')
+                                  ->orderByDesc('created_at')
+                                  ->get();
 
-        return view('assessment.my_results', compact('assessments'));
+        return view('assessment.my_results', compact('finalAssessments'));
     }
 
     /**
@@ -221,10 +226,11 @@ class AssessmentController extends Controller
     {
         $user = $request->user();
 
-        // Security check: Only assessee, assessor, HRD, or Direktur can view this
+        // Security check: Only assessee, assessor, HRD, Direktur, or Admin can view this
         if ($user->id !== $assessment->assessee_id && 
             $user->id !== $assessment->assessor_id && 
-            !in_array($user->role, ['hrd', 'direktur'])) {
+            !$user->can('view_assessment_results') && 
+            !$user->hasRole('admin')) {
             abort(403, 'Anda tidak memiliki hak akses untuk melihat hasil penilaian ini.');
         }
 
@@ -260,5 +266,30 @@ class AssessmentController extends Controller
         }
 
         return view('assessment.result', compact('assessment', 'detailsDict', 'criteriaScores'));
+    }
+
+    /**
+     * Halaman detail rekap nilai multi-evaluator (FinalAssessment)
+     */
+    public function showFinalResult(Request $request, \App\Models\FinalAssessment $finalAssessment)
+    {
+        $user = $request->user();
+
+        if ($user->id !== $finalAssessment->assessee_id && 
+            !$user->can('view_assessment_results') && 
+            !$user->hasRole('admin')) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat hasil penilaian ini.');
+        }
+
+        $finalAssessment->load(['assessee', 'period']);
+        
+        // Load all related raw assessments to show details
+        $rawAssessments = Assessment::where('period_id', $finalAssessment->period_id)
+                                    ->where('assessee_id', $finalAssessment->assessee_id)
+                                    ->where('status', 'submitted')
+                                    ->with(['assessor'])
+                                    ->get();
+
+        return view('assessment.final_result', compact('finalAssessment', 'rawAssessments'));
     }
 }

@@ -47,7 +47,7 @@
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-center">
                             @if($row['total_assessed'] > 0)
-                                <span class="text-sm font-bold {{ $row['avg_score'] >= 3.5 ? 'text-emerald-600' : ($row['avg_score'] >= 2.5 ? 'text-yellow-600' : 'text-red-600') }}">
+                                <span class="text-sm font-bold {{ $row['avg_score'] >= 70 ? 'text-emerald-600' : ($row['avg_score'] >= 50 ? 'text-yellow-600' : 'text-red-600') }}">
                                     {{ number_format($row['avg_score'], 2) }}
                                 </span>
                             @else

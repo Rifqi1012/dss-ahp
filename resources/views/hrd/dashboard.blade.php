@@ -5,68 +5,94 @@
 
 @section('content')
 
-<!-- Stat Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-blue-600">
-        <div class="flex items-center">
-            <div class="p-3 rounded-full bg-blue-100 text-blue-600 mr-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-            </div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Total Karyawan Aktif</p>
-                <p class="text-2xl font-bold text-gray-900">{{ $totalEmployees }}</p>
-            </div>
-        </div>
+<!-- KPI Summary Cards (Dynamic) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+    <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-blue-600">
+        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Total Karyawan Dinilai</p>
+        <h3 class="text-2xl font-black text-gray-900" id="kpi-total-assessed">-</h3>
     </div>
-    
-    <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-green-500">
-        <div class="flex items-center">
-            <div class="p-3 rounded-full bg-green-100 text-green-600 mr-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
-            </div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Cabang Aktif</p>
-                <p class="text-2xl font-bold text-gray-900">{{ $activeBranches }}</p>
-            </div>
-        </div>
+    <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-emerald-500">
+        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Rata-rata Nilai</p>
+        <h3 class="text-2xl font-black text-gray-900" id="kpi-avg-score">-</h3>
     </div>
-    
-    <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-purple-500">
-        <div class="flex items-center">
-            <div class="p-3 rounded-full bg-purple-100 text-purple-600 mr-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-            </div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Status Periode</p>
-                <p class="text-lg font-bold {{ $activePeriod ? 'text-green-600' : 'text-gray-500' }}">
-                    {{ $activePeriod ? 'Aktif' : 'Tidak Ada' }}
-                </p>
-            </div>
-        </div>
+    <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-indigo-500">
+        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Nilai Tertinggi</p>
+        <h3 class="text-2xl font-black text-gray-900" id="kpi-max-score">-</h3>
     </div>
-    
-    <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-yellow-500">
-        <div class="flex items-center">
-            <div class="p-3 rounded-full bg-yellow-100 text-yellow-600 mr-4">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-            </div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Progress Keseluruhan</p>
-                @php
-                    $totalAll = 0; $assessedAll = 0;
-                    foreach($progress as $p) {
-                        $totalAll += $p['total'];
-                        $assessedAll += $p['assessed'];
-                    }
-                    $pct = $totalAll > 0 ? round(($assessedAll / $totalAll) * 100) : 0;
-                @endphp
-                <p class="text-2xl font-bold text-gray-900">{{ $pct }}%</p>
-            </div>
+    <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-orange-500">
+        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Nilai Terendah</p>
+        <h3 class="text-2xl font-black text-gray-900" id="kpi-min-score">-</h3>
+    </div>
+    <div class="bg-white rounded-lg shadow-sm p-5 border-l-4 border-purple-600">
+        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mb-1">Cabang Terbaik</p>
+        <h3 class="text-lg font-black text-gray-900 truncate mt-1" id="kpi-best-branch">-</h3>
+    </div>
+</div>
+
+<!-- Analytics Filters -->
+<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+    <div class="flex flex-col md:flex-row md:items-end gap-4">
+        <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Periode</label>
+            <select id="filter-period" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                @foreach($periods as $p)
+                    <option value="{{ $p->id }}">{{ $p->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Cabang</label>
+            <select id="filter-branch" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                <option value="">Semua Cabang</option>
+                @foreach($branches as $b)
+                    <option value="{{ $b->id }}">{{ $b->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex-1">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Departemen</label>
+            <select id="filter-department" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm">
+                <option value="">Semua Departemen</option>
+                <!-- Loaded dynamically -->
+            </select>
         </div>
     </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Analytics Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <!-- Chart 1: Distribusi Nilai (Bar) -->
+    <!-- <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
+        <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4">Distribusi Nilai Karyawan</h3>
+        <div id="chart-distribution" class="h-64"></div>
+    </div> -->
+     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
+        <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4">Perbandingan Rata-rata Cabang</h3>
+        <div id="chart-branch-comparison" class="h-64"></div>
+    </div>
+    
+    <!-- Chart 2: Tren Nilai Periode (Line) -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
+        <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4">Tren Rata-rata Nilai per Periode</h3>
+        <div id="chart-trend" class="h-64"></div>
+    </div>
+
+    <!-- Chart 3: Top 10 Karyawan (Horizontal Bar) -->
+    <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-5 lg:col-span-2">
+        <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4">Top 10 Karyawan</h3>
+        <div id="chart-top-employees" class="h-80"></div>
+    </div>
+
+    <!-- Chart 4: Perbandingan Cabang (Bar) -->
+
+    <!-- Chart 5: Komposisi Kategori (Donut) -->
+    <!-- <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-5">
+        <h3 class="text-sm font-bold text-gray-800 uppercase tracking-wider mb-4">Komposisi Kategori Kinerja</h3>
+        <div id="chart-category-composition" class="h-64 flex justify-center items-center"></div>
+    </div> -->
+</div>
+
+<div class="grid grid-cols-1 gap-8">
     
     <!-- Left Column: Period Info & Progress -->
     <div class="lg:col-span-2 space-y-8">
@@ -143,24 +169,26 @@
             <!-- Antrean Penilaian HRD -->
             <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-                    <h3 class="font-bold text-gray-800">Antrean Penilaian Anda (Kepala Cabang)</h3>
-                    <span class="bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded">{{ $unassessedKepalaCabang->count() }} Belum Dinilai</span>
+                    <h3 class="font-bold text-gray-800">Antrean Penilaian Anda (Kepala Cabang, Kepala Divisi, Karyawan Pusat)</h3>
+                    <span class="bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded">{{ $unassessedByHRD->count() }} Belum Dinilai</span>
                 </div>
                 <div class="p-0">
-                    @if($unassessedKepalaCabang->count() > 0)
+                    @if($unassessedByHRD->count() > 0)
                         <div class="overflow-x-auto">
                             <table class="min-w-full divide-y divide-gray-200">
                                 <thead class="bg-gray-50">
                                     <tr>
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jabatan / Role</th>
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cabang</th>
                                         <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody class="bg-white divide-y divide-gray-200">
-                                    @foreach($unassessedKepalaCabang->take(5) as $user)
+                                    @foreach($unassessedByHRD->take(5) as $user)
                                     <tr>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ $user->name }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ ucwords(str_replace('_', ' ', $user->role)) }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ $user->branch->name }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                             <a href="{{ route('assessment.create', $user->id) }}" class="text-blue-600 hover:text-blue-900 bg-blue-50 px-3 py-1 rounded-md text-xs">Nilai Sekarang</a>
@@ -170,15 +198,15 @@
                                 </tbody>
                             </table>
                         </div>
-                        @if($unassessedKepalaCabang->count() > 5)
+                        @if($unassessedByHRD->count() > 5)
                         <div class="p-3 text-center border-t border-gray-100">
-                            <a href="{{ route('assessment.index', ['type' => 'kepala_cabang']) }}" class="text-sm text-blue-600 hover:underline">Lihat Semua Antrean &rarr;</a>
+                            <a href="{{ route('assessment.index') }}" class="text-sm text-blue-600 hover:underline">Lihat Semua Antrean &rarr;</a>
                         </div>
                         @endif
                     @else
                         <div class="p-8 text-center text-gray-500">
                             <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            <p>Luar biasa! Anda telah menyelesaikan seluruh penilaian untuk Kepala Cabang.</p>
+                            <p>Luar biasa! Anda telah menyelesaikan seluruh penilaian antrean Anda.</p>
                         </div>
                     @endif
                 </div>
@@ -200,20 +228,11 @@
     </div>
     
     <!-- Right Column: Quick Links -->
-    <div class="space-y-6">
+    <!-- <div class="space-y-6">
         <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
             <h3 class="font-bold text-gray-800 mb-4">Akses Cepat</h3>
             <div class="space-y-3">
-                <a href="{{ route('karyawan.index') }}" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors group">
-                    <div class="bg-blue-100 text-blue-600 p-2 rounded mr-3 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                    </div>
-                    <div>
-                        <p class="font-medium text-sm text-gray-800">Kelola Karyawan</p>
-                        <p class="text-xs text-gray-500">Tambah atau nonaktifkan akun</p>
-                    </div>
-                </a>
-                
+
                 <a href="{{ route('periode.index') }}" class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors group">
                     <div class="bg-green-100 text-green-600 p-2 rounded mr-3 group-hover:bg-green-600 group-hover:text-white transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
@@ -237,7 +256,144 @@
                 @endif
             </div>
         </div>
-    </div>
+    </div> -->
 </div>
 
+@endsection
+
+@section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let charts = {};
+
+    const elPeriod = document.getElementById('filter-period');
+    const elBranch = document.getElementById('filter-branch');
+    const elDepartment = document.getElementById('filter-department');
+
+    // Load departments when branch changes
+    elBranch.addEventListener('change', function() {
+        elDepartment.innerHTML = '<option value="">Semua Departemen</option>';
+        if (!this.value) {
+            fetchAnalytics();
+            return;
+        }
+
+        fetch(`/api/internal/departments?branch_id=${this.value}`)
+            .then(res => res.json())
+            .then(data => {
+                data.forEach(dept => {
+                    elDepartment.innerHTML += `<option value="${dept.id}">${dept.name}</option>`;
+                });
+                fetchAnalytics();
+            });
+    });
+
+    elPeriod.addEventListener('change', fetchAnalytics);
+    elDepartment.addEventListener('change', fetchAnalytics);
+
+    function formatNumber(num) {
+        return num.toLocaleString('id-ID');
+    }
+
+    function renderChart(id, options) {
+        if (charts[id]) {
+            charts[id].destroy();
+        }
+        const el = document.querySelector(id);
+        if(el) {
+            charts[id] = new ApexCharts(el, options);
+            charts[id].render();
+        }
+    }
+
+    function fetchAnalytics() {
+        const period_id = elPeriod.value;
+        const branch_id = elBranch.value;
+        const department_id = elDepartment.value;
+
+        if(!period_id) return; // Wajib
+
+        const url = `/api/internal/analytics/dashboard?period_id=${period_id}&branch_id=${branch_id}&department_id=${department_id}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                updateKpiCards(data.summary);
+                renderDistributionChart(data.distribution);
+                renderTrendChart(data.trend);
+                renderTopEmployeesChart(data.topEmployees);
+                renderBranchComparisonChart(data.branchComparison);
+                renderCategoryCompositionChart(data.categoryComposition);
+            });
+    }
+
+    function updateKpiCards(summary) {
+        document.getElementById('kpi-total-assessed').innerText = formatNumber(summary.totalAssessed);
+        document.getElementById('kpi-avg-score').innerText = summary.avgScore;
+        document.getElementById('kpi-max-score').innerText = summary.maxScore;
+        document.getElementById('kpi-min-score').innerText = summary.minScore;
+        document.getElementById('kpi-best-branch').innerText = summary.bestBranch;
+    }
+
+    function renderDistributionChart(data) {
+        renderChart('#chart-distribution', {
+            series: [{ name: 'Jumlah Karyawan', data: data.data }],
+            chart: { type: 'bar', height: 250, toolbar: { show: false } },
+            plotOptions: { bar: { borderRadius: 4, horizontal: false, columnWidth: '50%' } },
+            dataLabels: { enabled: true },
+            xaxis: { categories: data.labels },
+            colors: ['#3b82f6']
+        });
+    }
+
+    function renderTrendChart(data) {
+        renderChart('#chart-trend', {
+            series: [{ name: 'Rata-rata Nilai', data: data.data }],
+            chart: { type: 'line', height: 250, toolbar: { show: false } },
+            stroke: { curve: 'smooth', width: 3 },
+            markers: { size: 5 },
+            xaxis: { categories: data.labels },
+            colors: ['#10b981']
+        });
+    }
+
+    function renderTopEmployeesChart(data) {
+        renderChart('#chart-top-employees', {
+            series: [{ name: 'Nilai Akhir', data: data.data }],
+            chart: { type: 'bar', height: 320, toolbar: { show: false } },
+            plotOptions: { bar: { horizontal: true, borderRadius: 4 } },
+            dataLabels: { enabled: true },
+            xaxis: { categories: data.labels, max: 100 },
+            colors: ['#6366f1']
+        });
+    }
+
+    function renderBranchComparisonChart(data) {
+        renderChart('#chart-branch-comparison', {
+            series: [{ name: 'Rata-rata Nilai', data: data.data }],
+            chart: { type: 'bar', height: 250, toolbar: { show: false } },
+            plotOptions: { bar: { borderRadius: 4, distributed: true } },
+            dataLabels: { enabled: true, formatter: function (val) { return val + "%"; } },
+            xaxis: { categories: data.labels },
+            legend: { show: false },
+            colors: ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444']
+        });
+    }
+
+    function renderCategoryCompositionChart(data) {
+        renderChart('#chart-category-composition', {
+            series: data.data,
+            chart: { type: 'donut', height: 250 },
+            labels: data.labels,
+            dataLabels: { enabled: true },
+            plotOptions: { pie: { donut: { size: '60%' } } },
+            colors: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444']
+        });
+    }
+
+    // Init
+    fetchAnalytics();
+});
+</script>
 @endsection

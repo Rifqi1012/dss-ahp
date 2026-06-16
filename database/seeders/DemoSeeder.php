@@ -22,6 +22,10 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call([
+            DatabaseSeeder::class,
+        ]);
+
         $pusat = Branch::find(1);
         $cilegon = Branch::find(2);
 
@@ -79,17 +83,17 @@ class DemoSeeder extends Seeder
         // --- 2. SEED PERIOD & KPI ---
         
         // Helper to create KPI
-        $createKPI = function($periodId, $type) {
-            $kpi = KpiTemplate::create(['period_id' => $periodId, 'type' => $type, 'description' => "KPI $type"]);
+        $createKPI = function($periodId, $type) use ($hrd) {
+            $kpi = KpiTemplate::create(['period_id' => $periodId, 'type' => $type, 'created_by' => $hrd->id]);
             
-            $c1 = KpiCriteria::create(['kpi_template_id' => $kpi->id, 'name' => 'Kebiasaan Kerja', 'ahp_weight' => 0.25]);
-            $c2 = KpiCriteria::create(['kpi_template_id' => $kpi->id, 'name' => 'Efisiensi', 'ahp_weight' => 0.75]);
+            $c1 = KpiCriteria::create(['kpi_template_id' => $kpi->id, 'name' => 'Kebiasaan Kerja']);
+            $c2 = KpiCriteria::create(['kpi_template_id' => $kpi->id, 'name' => 'Efisiensi']);
             
-            KpiSubcriteria::create(['kpi_criteria_id' => $c1->id, 'name' => 'Disiplin Waktu', 'target_score' => 5, 'ahp_weight' => 0.6]);
-            KpiSubcriteria::create(['kpi_criteria_id' => $c1->id, 'name' => 'Kerjasama Tim', 'target_score' => 5, 'ahp_weight' => 0.4]);
+            KpiSubcriteria::create(['kpi_criteria_id' => $c1->id, 'name' => 'Disiplin Waktu', 'ahp_weight' => 0.15]);
+            KpiSubcriteria::create(['kpi_criteria_id' => $c1->id, 'name' => 'Kerjasama Tim', 'ahp_weight' => 0.10]);
             
-            KpiSubcriteria::create(['kpi_criteria_id' => $c2->id, 'name' => 'Pencapaian Target', 'target_score' => 5, 'ahp_weight' => 0.8]);
-            KpiSubcriteria::create(['kpi_criteria_id' => $c2->id, 'name' => 'Kualitas Kerja', 'target_score' => 5, 'ahp_weight' => 0.2]);
+            KpiSubcriteria::create(['kpi_criteria_id' => $c2->id, 'name' => 'Pencapaian Target', 'ahp_weight' => 0.60]);
+            KpiSubcriteria::create(['kpi_criteria_id' => $c2->id, 'name' => 'Kualitas Kerja', 'ahp_weight' => 0.15]);
             return $kpi;
         };
 
@@ -107,11 +111,13 @@ class DemoSeeder extends Seeder
         $kpiBawahP1 = $createKPI($p1->id, 'bawah');
 
         // Helper to do assessments
-        $doAssessment = function($period, $assessor, $assessee, $kpiTemplate, $isDraft = false, $scoreVariation = 0) {
+        $doAssessment = function($period, $assessor, $assessee, $kpiTemplate, $assessmentRole, $isDraft = false, $scoreVariation = 0) {
             $ass = Assessment::create([
                 'period_id' => $period->id,
                 'assessor_id' => $assessor->id,
                 'assessee_id' => $assessee->id,
+                'branch_id' => $assessee->branch_id,
+                'assessment_role' => $assessmentRole,
                 'kpi_template_id' => $kpiTemplate->id,
                 'status' => $isDraft ? 'draft' : 'submitted',
                 'submitted_at' => $isDraft ? null : now(),
@@ -121,12 +127,11 @@ class DemoSeeder extends Seeder
             $totalScore = 0;
             foreach ($kpiTemplate->kpiCriteria as $crit) {
                 foreach ($crit->kpiSubcriteria as $sub) {
-                    // Randomize score between 1 and 5 based on variation
                     $baseScore = rand(3, 5) - $scoreVariation;
                     if ($baseScore < 1) $baseScore = 1;
                     if ($baseScore > 5) $baseScore = 5;
 
-                    $weighted = $baseScore * $sub->ahp_weight * $crit->ahp_weight;
+                    $weighted = $baseScore * $sub->ahp_weight;
                     AssessmentDetail::create([
                         'assessment_id' => $ass->id,
                         'kpi_subcriteria_id' => $sub->id,
@@ -138,25 +143,43 @@ class DemoSeeder extends Seeder
             }
             if (!$isDraft) {
                 $ass->update(['total_score' => $totalScore]);
+                app(\App\Services\AssessmentService::class)->finalizeIfComplete($ass);
             }
         };
 
         // ASSESSMENTS P1 (All Submitted with varying scores)
         // HRD -> KC (3)
-        foreach ($kcs as $kc) $doAssessment($p1, $hrd, $kc, $kpiAtasP1, false, rand(0, 2));
-        // HRD -> KD Pusat (2)
+        foreach ($kcs as $kc) $doAssessment($p1, $hrd, $kc, $kpiAtasP1, 'hrd', false, rand(0, 2));
+        
+        // KD Pusat: HRD -> KD Pusat (2)
         foreach ($kds as $kd) {
-            if ($kd->branch_id == 1) $doAssessment($p1, $hrd, $kd, $kpiAtasP1, false, rand(0, 1));
+            if ($kd->branch_id == 1) $doAssessment($p1, $hrd, $kd, $kpiAtasP1, 'hrd', false, rand(0, 1));
         }
-        // KC Cilegon -> KD Cilegon (3)
+
+        // KD Cabang: HRD (60%), KC (40%)
         $kcCilegon = $kcs[0];
         foreach ($kds as $kd) {
-            if ($kd->branch_id == 2) $doAssessment($p1, $kcCilegon, $kd, $kpiAtasP1, false, rand(0, 2));
+            if ($kd->branch_id == 2) {
+                $doAssessment($p1, $hrd, $kd, $kpiAtasP1, 'hrd', false, rand(0, 1)); // HRD assesses
+                $doAssessment($p1, $kcCilegon, $kd, $kpiAtasP1, 'kepala_cabang', false, rand(0, 2)); // KC assesses
+            }
         }
-        // KD -> Karyawan (15)
+
+        // Karyawan Cabang: KC (60%), KD (40%)
+        // Karyawan Pusat: HRD (60%), KD (40%)
         foreach ($karyawans as $kry) {
             $assessorKd = collect($kds)->firstWhere('department_id', $kry->department_id);
-            if ($assessorKd) $doAssessment($p1, $assessorKd, $kry, $kpiBawahP1, false, rand(0, 3));
+            if ($assessorKd) {
+                // KD Assessment
+                $doAssessment($p1, $assessorKd, $kry, $kpiBawahP1, 'kepala_divisi', false, rand(0, 3));
+                
+                // KC / HRD Assessment
+                if ($kry->branch_id == 1) {
+                    $doAssessment($p1, $hrd, $kry, $kpiBawahP1, 'hrd', false, rand(0, 2));
+                } else {
+                    $doAssessment($p1, $kcCilegon, $kry, $kpiBawahP1, 'kepala_cabang', false, rand(0, 2));
+                }
+            }
         }
 
         // PERIODE 2: JULI 2025 (ACTIVE)
@@ -164,7 +187,7 @@ class DemoSeeder extends Seeder
             'name' => 'Juli 2025',
             'start_date' => Carbon::create(2025, 7, 1),
             'end_date' => Carbon::create(2025, 7, 31),
-            'deadline_penilaian' => Carbon::create(2025, 7, 8), // > today or handled logically
+            'deadline_penilaian' => Carbon::create(2025, 7, 8),
             'status' => 'active',
             'created_by' => $hrd->id
         ]);
@@ -173,31 +196,37 @@ class DemoSeeder extends Seeder
         $kpiBawahP2 = $createKPI($p2->id, 'bawah');
 
         // ASSESSMENTS P2 (Mixed)
-        // HRD -> KC (2 submitted, 1 unassessed)
-        $doAssessment($p2, $hrd, $kcs[0], $kpiAtasP2, false, 0);
-        $doAssessment($p2, $hrd, $kcs[1], $kpiAtasP2, true, 0); // draft
-        // kcs[2] empty
+        // HRD -> KC
+        $doAssessment($p2, $hrd, $kcs[0], $kpiAtasP2, 'hrd', false, 0);
+        $doAssessment($p2, $hrd, $kcs[1], $kpiAtasP2, 'hrd', true, 0); // draft
         
-        // HRD -> KD Pusat (1 submitted, 1 unassessed)
-        $doAssessment($p2, $hrd, $kds[3], $kpiAtasP2, false, 1);
+        // HRD -> KD Pusat
+        $doAssessment($p2, $hrd, $kds[3], $kpiAtasP2, 'hrd', false, 1);
         
-        // KC -> KD Cilegon (1 submitted, 2 unassessed)
-        $doAssessment($p2, $kcCilegon, $kds[0], $kpiAtasP2, false, 0);
+        // KD Cilegon (Multi)
+        $doAssessment($p2, $hrd, $kds[0], $kpiAtasP2, 'hrd', false, 0);
+        $doAssessment($p2, $kcCilegon, $kds[0], $kpiAtasP2, 'kepala_cabang', true, 0); // KC draft
 
-        // KD -> Karyawan (5 submitted, 3 draft, rest empty)
+        // Karyawan
         $doneCount = 0;
         foreach ($karyawans as $kry) {
             $assessorKd = collect($kds)->firstWhere('department_id', $kry->department_id);
             if ($assessorKd) {
                 if ($doneCount < 5) {
-                    $doAssessment($p2, $assessorKd, $kry, $kpiBawahP2, false, rand(0, 1));
-                    $doneCount++;
-                } elseif ($doneCount < 8) {
-                    $doAssessment($p2, $assessorKd, $kry, $kpiBawahP2, true, 0);
+                    $doAssessment($p2, $assessorKd, $kry, $kpiBawahP2, 'kepala_divisi', false, rand(0, 1));
+                    if ($kry->branch_id == 1) {
+                        $doAssessment($p2, $hrd, $kry, $kpiBawahP2, 'hrd', false, rand(0, 1));
+                    } else {
+                        $doAssessment($p2, $kcCilegon, $kry, $kpiBawahP2, 'kepala_cabang', false, rand(0, 1));
+                    }
                     $doneCount++;
                 }
             }
         }
+
+        $this->call([
+            RolePermissionSeeder::class,
+        ]);
 
         $this->command->info('Demo data seeded successfully! You can now test the dashboard with realistic progress.');
     }

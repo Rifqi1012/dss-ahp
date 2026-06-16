@@ -16,62 +16,89 @@
         <!-- Sidebar -->
         <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-30 w-64 bg-[#1e3a5f] text-white transition duration-300 transform flex flex-col lg:translate-x-0 lg:static lg:inset-0">
             <div class="flex items-center justify-center h-16 bg-blue-900 flex-shrink-0">
+                <img src="{{ asset('images/logo-sdm.png') }}" alt="Logo" class="w-13 mr-2">
                 <span class="text-lg font-bold">PT Sidomulyo Selaras</span>
             </div>
 
             <nav class="mt-5 px-2 flex-1 overflow-y-auto">
                 @auth
-                    @if(auth()->user()->role === 'super_admin')
-                        <a href="{{ route('super_admin.dashboard') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('super_admin.dashboard') ? 'bg-blue-800' : '' }}">Dashboard Analitik</a>
-                        
-                        <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Sistem</div>
-                        <a href="{{ route('super_admin.users.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('super_admin.users.*') ? 'bg-blue-800' : '' }}">Manajemen User</a>
-                        <a href="{{ route('profile.edit') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('profile.*') ? 'bg-blue-800' : '' }}">Profil & Keamanan</a>
+                    @hasrole('admin')
+                        <a href="{{ route('admin.dashboard') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('admin.dashboard') ? 'bg-blue-800' : '' }}">Dashboard Admin</a>
+                    @endhasrole
 
+                    @unlessrole('admin')
+                        @can('view_hrd_dashboard')
+                            <a href="{{ route('hrd.dashboard') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('hrd.dashboard') ? 'bg-blue-800' : '' }}">Dashboard HRD</a>
+                        @endcan
+                        @can('view_director_dashboard')
+                            <a href="{{ route('direktur.dashboard') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('direktur.dashboard') ? 'bg-blue-800' : '' }}">Dashboard Executive</a>
+                        @endcan
+                        @can('view_branch_dashboard')
+                            <a href="/kepala-cabang/dashboard" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->is('kepala-cabang/dashboard') ? 'bg-blue-800' : '' }}">Dashboard Cabang</a>
+                        @endcan
+                        @can('view_division_dashboard')
+                            <a href="/kepala-divisi/dashboard" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->is('kepala-divisi/dashboard') ? 'bg-blue-800' : '' }}">Dashboard Divisi</a>
+                        @endcan
+                        @can('view_employee_dashboard')
+                            <a href="{{ route('karyawan.dashboard') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('karyawan.dashboard') ? 'bg-blue-800' : '' }}">Dashboard Karyawan</a>
+                        @endcan
+                    @endunlessrole
+
+                    @canany(['manage_users', 'manage_branches', 'manage_departments', 'manage_positions', 'manage_employees'])
                         <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Master Data</div>
-                        <a href="{{ route('cabang.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('cabang.*') ? 'bg-blue-800' : '' }}">Kelola Cabang</a>
-                        <a href="{{ route('departemen.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('departemen.*') ? 'bg-blue-800' : '' }}">Kelola Departemen</a>
-                        <a href="{{ route('jabatan.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('jabatan.*') ? 'bg-blue-800' : '' }}">Kelola Jabatan</a>
-                        <a href="{{ route('karyawan.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('karyawan.*') ? 'bg-blue-800' : '' }}">Kelola Karyawan</a>
-                        <a href="{{ route('periode.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('periode.*') ? 'bg-blue-800' : '' }}">Kelola Periode</a>
+                        @can('manage_branches')
+                        <a href="{{ route('admin.cabang.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('admin.cabang.*') ? 'bg-blue-800' : '' }}">Kelola Cabang</a>
+                        @endcan
+                        @can('manage_departments')
+                        <a href="{{ route('admin.departemen.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('admin.departemen.*') ? 'bg-blue-800' : '' }}">Kelola Departemen</a>
+                        @endcan
+                        @can('manage_positions')
+                        <a href="{{ route('admin.jabatan.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('admin.jabatan.*') ? 'bg-blue-800' : '' }}">Kelola Jabatan</a>
+                        @endcan
+                        @can('manage_employees')
+                        <a href="{{ route('admin.karyawan.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('admin.karyawan.*') ? 'bg-blue-800' : '' }}">Kelola Karyawan</a>
+                        @endcan
+                        @can('manage_users')
+                        <a href="{{ route('admin.users.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('admin.users.*') ? 'bg-blue-800' : '' }}">Manajemen User</a>
+                        @endcan
+                    @endcanany
 
-                        <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Penilaian</div>
-                        <a href="{{ route('assessment.index', ['type' => 'kepala_cabang']) }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && request()->query('type') === 'kepala_cabang' ? 'bg-blue-800' : '' }}">Penilaian Kepala Cabang</a>
-                        <a href="{{ route('assessment.index', ['type' => 'kepala_divisi']) }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && request()->query('type') === 'kepala_divisi' ? 'bg-blue-800' : '' }}">Penilaian Kep. Divisi Pusat</a>
+                    @unlessrole('admin')
+                        @canany(['manage_periods', 'manage_kpis'])
+                            <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Setup Penilaian</div>
+                            @can('manage_periods')
+                            <a href="{{ route('periode.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('periode.*') ? 'bg-blue-800' : '' }}">Kelola Periode</a>
+                            @endcan
+                        @endcanany
 
-                        <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Laporan</div>
-                        <a href="{{ route('report.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('report.*') ? 'bg-blue-800' : '' }}">Laporan Kinerja</a>
-                        <a href="{{ route('history.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('history.*') ? 'bg-blue-800' : '' }}">Histori Penilaian</a>
+                        @canany(['assess_kepala_cabang', 'assess_kepala_divisi_pusat', 'assess_kepala_divisi_cabang', 'assess_karyawan'])
+                            <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Penilaian</div>
+                            @can('assess_kepala_cabang')
+                            <a href="{{ route('assessment.index', ['type' => 'kepala_cabang']) }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && request()->query('type') === 'kepala_cabang' ? 'bg-blue-800' : '' }}">Penilaian Kepala Cabang</a>
+                            @endcan
+                            @can('assess_kepala_divisi_pusat')
+                            <a href="{{ route('assessment.index', ['type' => 'kepala_divisi']) }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && request()->query('type') === 'kepala_divisi' ? 'bg-blue-800' : '' }}">Penilaian Kep. Divisi Pusat</a>
+                            @endcan
+                            @can('assess_kepala_divisi_cabang')
+                            <a href="{{ route('assessment.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && !request()->routeIs('assessment.my-results') && !request()->has('type') ? 'bg-blue-800' : '' }}">Penilaian Kepala Divisi</a>
+                            @endcan
+                            @can('assess_karyawan')
+                            <a href="{{ route('assessment.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && !request()->routeIs('assessment.my-results') && !request()->has('type') ? 'bg-blue-800' : '' }}">Penilaian Karyawan</a>
+                            @endcan
+                        @endcanany
 
-                    @elseif(auth()->user()->role === 'hrd')
-                        <a href="{{ route('cabang.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('cabang.*') ? 'bg-blue-800' : '' }}">Kelola Cabang</a>
-                        <a href="{{ route('departemen.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('departemen.*') ? 'bg-blue-800' : '' }}">Kelola Departemen</a>
-                        <a href="{{ route('jabatan.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('jabatan.*') ? 'bg-blue-800' : '' }}">Kelola Jabatan</a>
-                        <a href="{{ route('karyawan.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('karyawan.*') ? 'bg-blue-800' : '' }}">Kelola Karyawan</a>
-                        <a href="{{ route('periode.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('periode.*') ? 'bg-blue-800' : '' }}">Kelola Periode</a>
-                        <a href="{{ route('assessment.index', ['type' => 'kepala_cabang']) }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && request()->query('type') === 'kepala_cabang' ? 'bg-blue-800' : '' }}">Penilaian Kepala Cabang</a>
-                        <a href="{{ route('assessment.index', ['type' => 'kepala_divisi']) }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && request()->query('type') === 'kepala_divisi' ? 'bg-blue-800' : '' }}">Penilaian Kep. Divisi Pusat</a>
-                        <a href="{{ route('report.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('report.*') ? 'bg-blue-800' : '' }}">Laporan</a>
-                        <a href="{{ route('history.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('history.*') ? 'bg-blue-800' : '' }}">Histori Penilaian</a>
-                    
-                    @elseif(auth()->user()->role === 'direktur')
-                        <a href="/direktur/dashboard" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->is('direktur/dashboard') ? 'bg-blue-800' : '' }}">Dashboard</a>
-                        <a href="{{ route('report.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('report.*') ? 'bg-blue-800' : '' }}">Laporan</a>
-                        <a href="{{ route('history.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('history.*') ? 'bg-blue-800' : '' }}">Histori Penilaian</a>
-                    
-                    @elseif(auth()->user()->role === 'kepala_cabang')
-                        <a href="/kepala-cabang/dashboard" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->is('kepala-cabang/dashboard') ? 'bg-blue-800' : '' }}">Dashboard</a>
-                        <a href="{{ route('assessment.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && !request()->routeIs('assessment.my-results') ? 'bg-blue-800' : '' }}">Penilaian Kepala Divisi</a>
-                        <a href="{{ route('assessment.my-results') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.my-results') ? 'bg-blue-800' : '' }}">Hasil Penilaian Saya</a>
-                    
-                    @elseif(auth()->user()->role === 'kepala_divisi')
-                        <a href="/kepala-divisi/dashboard" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->is('kepala-divisi/dashboard') ? 'bg-blue-800' : '' }}">Dashboard</a>
-                        <a href="{{ route('assessment.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.*') && !request()->routeIs('assessment.my-results') ? 'bg-blue-800' : '' }}">Penilaian Karyawan</a>
-                        <a href="{{ route('assessment.my-results') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.my-results') ? 'bg-blue-800' : '' }}">Hasil Penilaian Saya</a>
-                    
-                    @elseif(auth()->user()->role === 'karyawan')
-                        <a href="{{ route('assessment.my-results') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.my-results') ? 'bg-blue-800' : '' }}">Hasil Penilaian Saya</a>
-                    @endif
+                        @can('view_reports')
+                            <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Laporan</div>
+                            <a href="{{ route('report.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('report.*') ? 'bg-blue-800' : '' }}">Laporan Kinerja</a>
+                            <a href="{{ route('history.index') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('history.*') ? 'bg-blue-800' : '' }}">Histori Penilaian</a>
+                        @endcan
+                    @endunlessrole
+
+                    <div class="mt-4 mb-1 px-2 text-xs font-semibold text-blue-300 uppercase tracking-wider">Personal</div>
+                    @hasanyrole('kepala_cabang|kepala_divisi|karyawan')
+                    <a href="{{ route('assessment.my-results') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('assessment.my-results') ? 'bg-blue-800' : '' }}">Hasil Penilaian Saya</a>
+                    @endhasanyrole
+                    <a href="{{ route('profile.edit') }}" class="group flex items-center px-2 py-2 text-sm font-medium rounded-md hover:bg-blue-800 {{ request()->routeIs('profile.*') ? 'bg-blue-800' : '' }}">Profil & Keamanan</a>
                 @endauth
             </nav>
 
@@ -144,5 +171,7 @@
             </main>
         </div>
     </div>
+
+    @yield('scripts')
 </body>
 </html>

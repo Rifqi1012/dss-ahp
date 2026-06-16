@@ -8,7 +8,8 @@
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen">
     <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
-        <div class="text-center mb-8">
+        <div class="text-center flex flex-col items-center justify-center mb-8">
+            <img src="{{ asset('images/logo-sdm.png') }}" alt="Logo" class="flex justify-center items-center w-30">
             <h1 class="text-2xl font-bold text-[#1e3a5f]">PT Sidomulyo Selaras</h1>
             <p class="text-gray-500 text-sm mt-2">Sistem Penilaian Kinerja Karyawan</p>
         </div>

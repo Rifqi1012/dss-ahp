@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AssessmentController;
 
 Route::get('/', function () {
     return redirect('/dashboard');
@@ -21,33 +22,34 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
 
-    // Super Admin only
-    Route::prefix('super-admin')->middleware('role:super_admin')->name('super_admin.')->group(function () {
-        Route::get('/dashboard', [App\Http\Controllers\SuperAdminController::class, 'dashboard'])->name('dashboard');
-        Route::resource('users', App\Http\Controllers\SuperAdmin\UserController::class);
-        Route::post('users/{user}/reset-password', [App\Http\Controllers\SuperAdmin\UserController::class, 'resetPassword'])->name('users.reset-password');
-        Route::post('users/{user}/toggle-active', [App\Http\Controllers\SuperAdmin\UserController::class, 'toggleActive'])->name('users.toggle-active');
+    // Admin Domain
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', [App\Http\Controllers\AdminController::class, 'dashboard'])->name('dashboard')->middleware('permission:view_admin_dashboard');
+        
+        Route::resource('users', App\Http\Controllers\Admin\UserController::class)->middleware('permission:manage_users');
+        Route::post('users/{user}/reset-password', [App\Http\Controllers\Admin\UserController::class, 'resetPassword'])->name('users.reset-password')->middleware('permission:manage_users');
+        Route::post('users/{user}/toggle-active', [App\Http\Controllers\Admin\UserController::class, 'toggleActive'])->name('users.toggle-active')->middleware('permission:manage_users');
+        
+        Route::resource('cabang', App\Http\Controllers\Admin\BranchController::class)->middleware('permission:manage_branches');
+        Route::resource('departemen', App\Http\Controllers\Admin\DepartmentController::class)->middleware('permission:manage_departments');
+        Route::resource('jabatan', App\Http\Controllers\Admin\JabatanController::class)->middleware('permission:manage_positions');
+        
+        Route::resource('karyawan', App\Http\Controllers\Admin\EmployeeController::class)->middleware('permission:manage_employees');
+        Route::post('karyawan/{user}/reset-password', [App\Http\Controllers\Admin\EmployeeController::class, 'resetPassword'])->name('karyawan.reset-password')->middleware('permission:manage_employees');
+        Route::post('karyawan/{user}/toggle-active', [App\Http\Controllers\Admin\EmployeeController::class, 'toggleActive'])->name('karyawan.toggle-active')->middleware('permission:manage_employees');
     });
 
-    // HRD only
-    Route::prefix('hrd')->middleware('role:hrd')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'hrd'])->name('hrd.dashboard');
-        Route::resource('cabang', App\Http\Controllers\Hrd\BranchController::class);
-        Route::resource('departemen', App\Http\Controllers\Hrd\DepartmentController::class);
-        Route::resource('jabatan', App\Http\Controllers\Hrd\JabatanController::class);
+    // HRD Domain
+    Route::prefix('hrd')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'hrd'])->name('hrd.dashboard')->middleware('permission:view_hrd_dashboard');
         
-        // Karyawan
-        Route::resource('karyawan', App\Http\Controllers\Hrd\EmployeeController::class);
-        Route::post('karyawan/{user}/reset-password', [App\Http\Controllers\Hrd\EmployeeController::class, 'resetPassword'])->name('karyawan.reset-password');
-        Route::post('karyawan/{user}/toggle-active', [App\Http\Controllers\Hrd\EmployeeController::class, 'toggleActive'])->name('karyawan.toggle-active');
-
         // Periode
-        Route::resource('periode', App\Http\Controllers\Hrd\PeriodController::class)->parameters(['periode' => 'periode']);
-        Route::post('periode/{periode}/activate', [App\Http\Controllers\Hrd\PeriodController::class, 'activate'])->name('periode.activate');
-        Route::post('periode/{periode}/close', [App\Http\Controllers\Hrd\PeriodController::class, 'close'])->name('periode.close');
+        Route::resource('periode', App\Http\Controllers\Hrd\PeriodController::class)->parameters(['periode' => 'periode'])->middleware('permission:manage_periods');
+        Route::post('periode/{periode}/activate', [App\Http\Controllers\Hrd\PeriodController::class, 'activate'])->name('periode.activate')->middleware('permission:manage_periods');
+        Route::post('periode/{periode}/close', [App\Http\Controllers\Hrd\PeriodController::class, 'close'])->name('periode.close')->middleware('permission:manage_periods');
 
         // Setup KPI (AHP Builder)
-        Route::prefix('kpi/{period}/{type}')->name('kpi.')->group(function () {
+        Route::prefix('kpi/{period}/{type}')->name('kpi.')->middleware('permission:manage_kpis')->group(function () {
             Route::get('/', [App\Http\Controllers\Hrd\KpiController::class, 'index'])->name('index');
             Route::get('/data', [App\Http\Controllers\Hrd\KpiController::class, 'getTemplate'])->name('data');
             Route::post('/criteria', [App\Http\Controllers\Hrd\KpiController::class, 'storeCriteria'])->name('criteria.store');
@@ -87,49 +89,41 @@ Route::middleware('auth')->group(function () {
             $accountService = app(App\Services\AccountService::class);
             return response()->json(['email' => $accountService->generateEmail($name)]);
         })->name('api.email-preview');
+
+        Route::get('/analytics/dashboard', [App\Http\Controllers\Api\DashboardAnalyticsController::class, 'getData'])->name('api.analytics.dashboard');
     });
 
-    // Direktur only
-    Route::prefix('direktur')->middleware('role:direktur')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'direktur'])->name('direktur.dashboard');
-    });
+    // Dashboards
+    Route::get('/direktur/dashboard', [DashboardController::class, 'direktur'])->name('direktur.dashboard')->middleware('permission:view_director_dashboard');
+    
+    Route::get('/kepala-cabang/dashboard', function () {
+        return view('kepala_cabang.dashboard');
+    })->middleware('permission:view_branch_dashboard');
 
-    // Kepala Cabang only
-    Route::prefix('kepala-cabang')->middleware('role:kepala_cabang')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('kepala_cabang.dashboard');
-        });
-    });
+    Route::get('/kepala-divisi/dashboard', function () {
+        return view('kepala_divisi.dashboard');
+    })->middleware('permission:view_division_dashboard');
 
-    // Kepala Divisi only
-    Route::prefix('kepala-divisi')->middleware('role:kepala_divisi')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('kepala_divisi.dashboard');
-        });
-    });
+    Route::get('/karyawan/dashboard', function () {
+        return view('karyawan.dashboard');
+    })->name('karyawan.dashboard')->middleware('permission:view_employee_dashboard');
 
-    // Karyawan only
-    Route::prefix('karyawan')->middleware('role:karyawan')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('karyawan.dashboard');
-        })->name('karyawan.dashboard');
-    });
-
-    // Assessment / Penilaian (All roles)
-    Route::get('/penilaian', [App\Http\Controllers\AssessmentController::class, 'index'])->name('assessment.index');
-    Route::get('/penilaian/{assessee}', [App\Http\Controllers\AssessmentController::class, 'create'])->name('assessment.create');
-    Route::post('/penilaian', [App\Http\Controllers\AssessmentController::class, 'store'])->name('assessment.store');
-    Route::post('/penilaian/{assessment}/submit', [App\Http\Controllers\AssessmentController::class, 'submit'])->name('assessment.submit');
-    Route::get('/hasil-penilaian-saya', [App\Http\Controllers\AssessmentController::class, 'myResults'])->name('assessment.my-results');
-    Route::get('/hasil-penilaian/{assessment}', [App\Http\Controllers\AssessmentController::class, 'showResult'])->name('assessment.result');
+    // Assessment / Penilaian (All roles, controlled by Policy)
+    Route::get('/penilaian', [AssessmentController::class, 'index'])->name('assessment.index');
+    Route::get('/penilaian/{assessee}', [AssessmentController::class, 'create'])->name('assessment.create');
+    Route::post('/penilaian', [AssessmentController::class, 'store'])->name('assessment.store');
+    Route::post('/penilaian/{assessment}/submit', [AssessmentController::class, 'submit'])->name('assessment.submit');
+    Route::get('/hasil-penilaian-saya', [AssessmentController::class, 'myResults'])->name('assessment.my-results');
+    Route::get('/hasil-penilaian/{assessment}', [AssessmentController::class, 'showResult'])->name('assessment.result');
+    Route::get('/penilaian/final-result/{finalAssessment}', [AssessmentController::class, 'showFinalResult'])->name('assessment.final_result');
     
     // Redirect history-saya to assessment.my-results
     Route::get('/history-saya', function () {
         return redirect()->route('assessment.my-results');
     })->name('history.mine');
 
-    // Report & History (HRD and Direktur only)
-    Route::middleware('role:hrd,direktur')->group(function () {
+    // Report & History
+    Route::middleware('permission:view_reports')->group(function () {
         Route::get('/laporan', [App\Http\Controllers\ReportController::class, 'index'])->name('report.index');
         Route::get('/laporan/{period}', [App\Http\Controllers\ReportController::class, 'show'])->name('report.show');
         Route::get('/history', [App\Http\Controllers\HistoryController::class, 'index'])->name('history.index');
