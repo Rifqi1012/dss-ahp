@@ -42,10 +42,10 @@ class DatabaseSeeder extends Seeder
         Jabatan::create(['id' => 1, 'name' => 'Direktur', 'level' => 'atas', 'scope' => 'pusat', 'role_system' => 'direktur']);
         Jabatan::create(['id' => 2, 'name' => 'HRD', 'level' => 'atas', 'scope' => 'pusat', 'role_system' => 'hrd']);
         Jabatan::create(['id' => 3, 'name' => 'Kepala Divisi', 'level' => 'atas', 'scope' => 'pusat', 'role_system' => 'kepala_divisi']);
-        Jabatan::create(['id' => 4, 'name' => 'Karyawan/Divisi', 'level' => 'bawah', 'scope' => 'pusat', 'role_system' => 'karyawan']);
+        Jabatan::create(['id' => 4, 'name' => 'Karyawan', 'level' => 'bawah', 'scope' => 'pusat', 'role_system' => 'karyawan']);
         Jabatan::create(['id' => 5, 'name' => 'Kepala Cabang', 'level' => 'atas', 'scope' => 'cabang', 'role_system' => 'kepala_cabang']);
         Jabatan::create(['id' => 6, 'name' => 'Kepala Divisi', 'level' => 'atas', 'scope' => 'cabang', 'role_system' => 'kepala_divisi']);
-        Jabatan::create(['id' => 7, 'name' => 'Karyawan/Divisi', 'level' => 'bawah', 'scope' => 'cabang', 'role_system' => 'karyawan']);
+        Jabatan::create(['id' => 7, 'name' => 'Karyawan', 'level' => 'bawah', 'scope' => 'cabang', 'role_system' => 'karyawan']);
 
         // USERS (akun default)
         User::create([

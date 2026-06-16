@@ -45,7 +45,7 @@ class DashboardController extends Controller
             'karyawan' => ['total' => 0, 'assessed' => 0],
         ];
         
-        $unassessedKepalaCabang = collect();
+        $unassessedByHRD = collect();
 
         if ($activePeriod) {
             // Totals
@@ -89,7 +89,6 @@ class DashboardController extends Controller
                 ->pluck('assessee_id')->toArray();
                 
             $hrdAssessableUsers = app(\App\Services\AssessmentService::class)->getAssessableUsers($user);
-            $unassessedByHRD = collect();
             foreach ($hrdAssessableUsers as $u) {
                 if (!in_array($u->id, $assessedByHrdIds)) {
                     $unassessedByHRD->push($u);
